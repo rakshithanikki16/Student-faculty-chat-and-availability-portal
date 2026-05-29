@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Chat with {{ faculty.username }}{% endblock %}
+
+{% block body %}
+<div class="portal-shell">
+    <nav class="portal-navbar sticky-topbar">
+        <div class="toolbar mb-0">
+            <div class="portal-brand">
+                <div class="portal-logo">
+                    <img src="{% static 'img/mgit-logo.jpg' %}" alt="MGIT Logo">
+                </div>
+                <div>
+                    <span class="eyebrow"><i class="bi bi-chat-dots-fill"></i> Chat Space</span>
+                    <h1 class="h4 mt-2 mb-1">{{ faculty.get_full_name|default:faculty.username }}</h1>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span id="presence-pill" class="presence-chip {% if not other_user_presence.is_online %}offline{% endif %}">
+                            <span id="presence-dot" class="presence-dot"></span>
+                            <span id="presence-label">{{ other_user_presence.label }}</span>
+                        </span>
+                        <span id="presence-detail" class="muted">{{ other_user_presence.detail }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-soft btn-sm" data-theme-toggle></button>
+                <a class="btn btn-outline-soft btn-sm" href="{% if request.user.role == 'faculty' %}{% url 'faculty_dashboard' %}{% else %}{% url 'faculty_list' %}{% endif %}">
+                    <i class="bi bi-arrow-left me-2"></i>Back
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="surface-card mb-4">
+        {% for message in messages %}
+        <div class="alert alert-success rounded-4 mb-2 {% if forloop.last %}mb-0{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="chat-layout">
+        <section class="chat-shell">
+            <div class="chat-header">
+                <div class="section-title mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">Conversation Window</h2>
+                        <p class="muted mb-0">Reply, forward, react, and share files in a WhatsApp-style chat layout.</p>
+                    </div>
+                    <span class="badge-soft">Showing <span id="filtered-count">{{ filtered_message_count }}</span> of <span id="total-count">{{ total_message_count }}</span></span>
+                </div>
+                <form method="get" class="row g-2">
+                    <div class="col-lg-5">
+                        <input type="text" name="q" value="{{ chat_search }}" class="form-control" placeholder="Search messages, sender, or files">
+                    </div>
+                    <div class="col-lg-3">
+                        <select name="filter" class="form-select">
+                            <option value="">All types</option>
+                            <option value="text" {% if chat_filter == 'text' %}selected{% endif %}>Text</option>
+                            <option value="image" {% if chat_filter == 'image' %}selected{% endif %}>Image</option>
+                            <option value="document" {% if chat_filter == 'document' %}selected{% endif %}>Document</option>
+                            <option value="video" {% if chat_filter == 'video' %}selected{% endif %}>Video</option>
+                            <option value="audio" {% if chat_filter == 'audio' %}selected{% endif %}>Audio</option>
+                            <option value="files" {% if chat_filter == 'files' %}selected{% endif %}>Any file</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 d-grid">
+                        <button type="submit" class="btn btn-primary-soft">Search</button>
+                    </div>
+                    <div class="col-lg-2 d-grid">
+                        {% if chat_search or chat_filter %}
+                        <a class="btn btn-outline-soft" href="{% url 'send_message' faculty.id %}">Clear</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <div id="message-list" class="chat-body">
+                {% include 'users/includes/chat_messages.html' %}
+            </div>
+
+            <div class="composer">
+                <form method="POST" enctype="multipart/form-data" class="portal-form-grid">
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    {% if reply_target %}
+                    <div class="list-item">
+                        <strong>Replying to {{ reply_target.sender.username }}</strong>
+                        <p class="muted mb-0 mt-2">{{ reply_target.content|default:"Shared file or media" }}</p>
+                        <a href="{% url 'send_message' faculty.id %}" class="small text-decoration-none">Cancel</a>
+                    </div>
+                    {% endif %}
+                    {% if forward_target %}
+                    <div class="list-item">
+                        <strong>Forwarding {{ forward_target.get_message_type_display }}</strong>
+                        <p class="muted mb-0 mt-2">{{ forward_target.content|default:"Forwarded file or media" }}</p>
+                        <a href="{% url 'send_message' faculty.id %}" class="small text-decoration-none">Cancel</a>
+                    </div>
+                    {% endif %}
+                    {{ form.reply_to_id }}
+                    {{ form.forward_message_id }}
+                    {{ form.message_content }}
+                    {{ form.attachment }}
+                    <div class="portal-footer-note">Supported: images, video, audio, PDF, Word, Excel, PowerPoint, and text. Maximum file size: 10 MB.</div>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-accent-soft"><i class="bi bi-send-fill me-2"></i>Send Message</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <aside class="chat-sidebar">
+            <section class="tool-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h5 mb-1">Recent Shared Files</h2>
+                        <p class="muted mb-0">Quick access to the latest conversation uploads.</p>
+                    </div>
+                </div>
+                <div class="scroll-list">
+                    {% for attachment in shared_files %}
+                    <a class="list-item text-decoration-none" href="{{ attachment.file.url }}" target="_blank">
+                        <strong class="d-block">{{ attachment.file_name }}</strong>
+                        <span class="list-meta">Open file</span>
+                    </a>
+                    {% empty %}
+                    <div class="empty-state">No files shared in this conversation yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const messageList = document.getElementById('message-list');
+    const filteredCount = document.getElementById('filtered-count');
+    const totalCount = document.getElementById('total-count');
+    const presenceLabel = document.getElementById('presence-label');
+    const presenceDetail = document.getElementById('presence-detail');
+    const presencePill = document.getElementById('presence-pill');
+    const updateUrl = "{% url 'chat_updates' faculty.id %}?q={{ chat_search|urlencode }}&filter={{ chat_filter|urlencode }}";
+    const pingUrl = "{% url 'presence_ping' %}";
+    let lastMessageMarkup = messageList.innerHTML;
+
+    async function refreshConversation() {
+        try {
+            const response = await fetch(updateUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data.html !== lastMessageMarkup) {
+                messageList.innerHTML = data.html;
+                lastMessageMarkup = data.html;
+                messageList.scrollTop = messageList.scrollHeight;
+            }
+            filteredCount.textContent = data.filtered_message_count;
+            totalCount.textContent = data.total_message_count;
+            presenceLabel.textContent = data.presence_label;
+            presenceDetail.textContent = data.presence_detail;
+            presencePill.classList.toggle('offline', !data.is_online);
+        } catch (error) {
+            console.debug('Chat refresh skipped', error);
+        }
+    }
+
+    async function pingPresence() {
+        try {
+            await fetch(pingUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+        } catch (error) {
+            console.debug('Presence ping skipped', error);
+        }
+    }
+
+    setInterval(refreshConversation, 5000);
+    setInterval(pingPresence, 30000);
+    window.addEventListener('load', () => {
+        messageList.scrollTop = messageList.scrollHeight;
+    });
+</script>
+{% endblock %}

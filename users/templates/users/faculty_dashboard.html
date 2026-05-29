@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Faculty Dashboard{% endblock %}
+
+{% block body %}
+<div class="portal-shell">
+    <nav class="portal-navbar sticky-topbar">
+        <div class="toolbar mb-0">
+            <div class="portal-brand">
+                <div class="portal-logo">
+                    <img src="{% static 'img/mgit-logo.jpg' %}" alt="MGIT Logo">
+                </div>
+                <div>
+                    <span class="eyebrow"><i class="bi bi-person-workspace"></i> Faculty Space</span>
+                    <h1 class="h3 mt-2 mb-1">Faculty Dashboard</h1>
+                    <p class="muted mb-0">Manage student communication, availability, leave, and timetable in one place.</p>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-soft btn-sm" data-theme-toggle></button>
+                <a class="btn btn-outline-soft btn-sm" href="{% url 'portal_home' %}"><i class="bi bi-house-door me-2"></i>Portal Home</a>
+                <a class="btn btn-primary-soft btn-sm" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="surface-card mb-4">
+        {% for message in messages %}
+        <div class="alert alert-success rounded-4 mb-2 {% if forloop.last %}mb-0{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="four-column-grid mb-4">
+        <div class="stat-card"><div class="stat-value">{{ appointments|length }}</div><div class="stat-label">Appointments in View</div></div>
+        <div class="stat-card"><div class="stat-value">{{ recent_messages|length }}</div><div class="stat-label">Recent Conversations</div></div>
+        <div class="stat-card"><div class="stat-value">{{ unread_notifications_count }}</div><div class="stat-label">Unread Notifications</div></div>
+        <div class="stat-card"><div class="stat-value">{{ leave_requests|length }}</div><div class="stat-label">Recent Leave Requests</div></div>
+    </div>
+
+    <div class="two-column-grid">
+        <div class="d-grid gap-4">
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Appointment Requests</h2>
+                        <p class="muted mb-0">Filter and manage student appointment requests.</p>
+                    </div>
+                </div>
+                <form method="get" class="filter-panel mb-3">
+                    <input type="text" name="appointment_query" value="{{ appointment_query }}" class="form-control" placeholder="Search by student name or reason">
+                    <select name="appointment_status" class="form-select">
+                        <option value="">All statuses</option>
+                        <option value="pending" {% if appointment_status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="accepted" {% if appointment_status == 'accepted' %}selected{% endif %}>Accepted</option>
+                        <option value="rejected" {% if appointment_status == 'rejected' %}selected{% endif %}>Rejected</option>
+                        <option value="cancelled" {% if appointment_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary-soft"><i class="bi bi-funnel me-2"></i>Filter Appointments</button>
+                </form>
+                <div class="list-card">
+                    {% for appointment in appointments %}
+                    <article class="list-item">
+                        <div class="d-flex justify-content-between gap-3 flex-wrap">
+                            <div>
+                                <h3 class="h6 mb-1">{{ appointment.student.get_full_name|default:appointment.student.username }}</h3>
+                                <div class="list-meta">{{ appointment.date_time }}</div>
+                            </div>
+                            <span class="status-chip {% if appointment.status == 'accepted' %}{% elif appointment.status == 'pending' %}warning{% else %}danger{% endif %}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </div>
+                        <p class="muted mt-2 mb-0">{{ appointment.reason }}</p>
+                        <div class="action-row">
+                            {% if appointment.status == 'pending' %}
+                            <form method="post" action="{% url 'update_appointment_status' appointment.id 'accepted' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-accent-soft btn-sm">Accept</button>
+                            </form>
+                            <form method="post" action="{% url 'update_appointment_status' appointment.id 'rejected' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-soft btn-sm">Reject</button>
+                            </form>
+                            {% else %}
+                            <span class="status-chip info">Already {{ appointment.get_status_display }}</span>
+                            {% endif %}
+                            <a class="btn btn-primary-soft btn-sm" href="{% url 'send_message' appointment.student.id %}">Open Chat</a>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No appointment activity yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Recent Messages</h2>
+                        <p class="muted mb-0"><span class="badge-soft">{{ unread_notifications_count }} unread notifications</span></p>
+                    </div>
+                </div>
+                <form method="get" class="filter-panel mb-3">
+                    <input type="text" name="message_search" value="{{ message_search }}" class="form-control" placeholder="Search messages or student username">
+                    <select name="message_type" class="form-select">
+                        <option value="">All message types</option>
+                        <option value="text" {% if message_type_filter == 'text' %}selected{% endif %}>Text</option>
+                        <option value="image" {% if message_type_filter == 'image' %}selected{% endif %}>Image</option>
+                        <option value="document" {% if message_type_filter == 'document' %}selected{% endif %}>Document</option>
+                        <option value="video" {% if message_type_filter == 'video' %}selected{% endif %}>Video</option>
+                        <option value="audio" {% if message_type_filter == 'audio' %}selected{% endif %}>Audio</option>
+                        <option value="files" {% if message_type_filter == 'files' %}selected{% endif %}>Any file</option>
+                    </select>
+                    <button type="submit" class="btn btn-soft"><i class="bi bi-search me-2"></i>Search Messages</button>
+                </form>
+                <div class="list-card">
+                    {% for msg in recent_messages %}
+                    <article class="list-item {% if msg.unread_count %}unread{% endif %}">
+                        <div class="d-flex justify-content-between gap-3 flex-wrap">
+                            <div>
+                                <h3 class="h6 mb-1">{{ msg.sender.get_full_name|default:msg.sender.username }}</h3>
+                                <div class="list-meta">{{ msg.timestamp }}</div>
+                            </div>
+                            {% if msg.unread_count %}
+                            <span class="badge-soft">{{ msg.unread_count }} unread</span>
+                            {% endif %}
+                        </div>
+                        <p class="muted mt-2 mb-0">{{ msg.content|default:"Shared media or file" }}</p>
+                        <div class="action-row">
+                            <a class="btn btn-primary-soft btn-sm" href="{% url 'send_message' msg.sender.id %}">Open Chat</a>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No recent student messages.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <div class="d-grid gap-4">
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Availability</h2>
+                        <p class="muted mb-0">Current effective status and auto-reply settings.</p>
+                    </div>
+                </div>
+                <div class="list-item mb-3">
+                    <div class="d-flex justify-content-between gap-3 flex-wrap">
+                        <strong>Effective Status</strong>
+                        <span class="status-chip {% if availability_snapshot.status_key == 'on_leave' %}danger{% elif availability_snapshot.status_key == 'in_class' %}warning{% elif availability_snapshot.status_key == 'busy' %}info{% endif %}">
+                            {{ availability_snapshot.status_label }}
+                        </span>
+                    </div>
+                    <p class="muted mt-2 mb-0">{{ availability_snapshot.reason }}</p>
+                    {% if availability_snapshot.auto_reply_enabled and availability_snapshot.auto_reply_text %}
+                    <p class="muted mt-2 mb-0"><strong>Auto reply:</strong> {{ availability_snapshot.auto_reply_text }}</p>
+                    {% endif %}
+                </div>
+                <form method="post" action="{% url 'update_availability' %}" class="portal-form-grid">
+                    {% csrf_token %}
+                    {{ availability_form.manual_status.label_tag }}
+                    {{ availability_form.manual_status }}
+                    <div class="form-check">
+                        {{ availability_form.auto_reply_enabled }}
+                        <label class="form-check-label" for="{{ availability_form.auto_reply_enabled.id_for_label }}">Enable auto reply</label>
+                    </div>
+                    {{ availability_form.auto_reply_text.label_tag }}
+                    {{ availability_form.auto_reply_text }}
+                    <button type="submit" class="btn btn-accent-soft"><i class="bi bi-arrow-repeat me-2"></i>Update Availability</button>
+                </form>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Timetable Management</h2>
+                        <p class="muted mb-0">Add and manage faculty schedule slots.</p>
+                    </div>
+                </div>
+                <form method="post" action="{% url 'add_timetable_entry' %}" class="portal-form-grid">
+                    {% csrf_token %}
+                    {{ timetable_form.weekday.label_tag }}
+                    {{ timetable_form.weekday }}
+                    {{ timetable_form.start_time.label_tag }}
+                    {{ timetable_form.start_time }}
+                    {{ timetable_form.end_time.label_tag }}
+                    {{ timetable_form.end_time }}
+                    {{ timetable_form.subject.label_tag }}
+                    {{ timetable_form.subject }}
+                    {{ timetable_form.room.label_tag }}
+                    {{ timetable_form.room }}
+                    <button type="submit" class="btn btn-primary-soft"><i class="bi bi-plus-circle me-2"></i>Add Timetable Entry</button>
+                </form>
+                <hr class="my-4">
+                <div class="list-card">
+                    {% for day in timetable_by_day %}
+                    <article class="list-item">
+                        <h3 class="h6 mb-3">{{ day.label }}</h3>
+                        <div class="d-grid gap-3">
+                            {% for entry in day.entries %}
+                            <div class="d-flex justify-content-between gap-3 align-items-center flex-wrap">
+                                <div>
+                                    <strong>{{ entry.subject }}</strong>
+                                    <div class="list-meta">{{ entry.start_time }} to {{ entry.end_time }}{% if entry.room %} • {{ entry.room }}{% endif %}</div>
+                                </div>
+                                <form method="post" action="{% url 'delete_timetable_entry' entry.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-soft btn-sm">Delete</button>
+                                </form>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No timetable entries yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Leave Management</h2>
+                        <p class="muted mb-0">Submit leave requests and track recent updates.</p>
+                    </div>
+                </div>
+                <form method="post" action="{% url 'create_leave_request' %}" class="portal-form-grid" id="leave-request-form" novalidate>
+                    {% csrf_token %}
+                    <div>
+                        {{ leave_form.start_date.label_tag }}
+                        {{ leave_form.start_date }}
+                    </div>
+                    <div>
+                        {{ leave_form.end_date.label_tag }}
+                        {{ leave_form.end_date }}
+                    </div>
+                    <div>
+                        {{ leave_form.reason.label_tag }}
+                        {{ leave_form.reason }}
+                    </div>
+                    <div class="validation-panel d-none" id="leave-validation-panel" role="alert" aria-live="polite"></div>
+                    <div class="invalid-date-list d-none" id="leave-invalid-dates"></div>
+                    <button type="submit" class="btn btn-primary-soft" id="leave-submit-button" disabled><i class="bi bi-send me-2"></i>Apply Leave</button>
+                </form>
+                <hr class="my-4">
+                <div class="list-card">
+                    {% for leave in leave_requests %}
+                    <article class="list-item">
+                        <div class="d-flex justify-content-between gap-3 flex-wrap">
+                            <strong>{{ leave.start_date }} to {{ leave.end_date }}</strong>
+                            <span class="status-chip {% if leave.status == 'approved' %}{% elif leave.status == 'pending' %}warning{% else %}danger{% endif %}">{{ leave.get_status_display }}</span>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No leave requests yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Notifications & Announcements</h2>
+                        <p class="muted mb-0">Stay updated with system and student activity.</p>
+                    </div>
+                </div>
+                <div class="list-card mb-4">
+                    {% for notification in notifications %}
+                    <article class="list-item {% if not notification.is_read %}unread{% endif %}">
+                        <h3 class="h6 mb-1">{{ notification.title }}</h3>
+                        <p class="muted mb-0">{{ notification.body }}</p>
+                        <div class="action-row">
+                            {% if notification.action_url %}
+                            <a class="btn btn-outline-soft btn-sm" href="{{ notification.action_url }}">Open</a>
+                            {% endif %}
+                            {% if not notification.is_read %}
+                            <a class="btn btn-soft btn-sm" href="{% url 'mark_notification_read' notification.id %}?next={{ request.path }}">Mark Read</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No notifications yet.</div>
+                    {% endfor %}
+                </div>
+                <div class="list-card">
+                    {% for announcement in announcements %}
+                    <article class="list-item">
+                        <h3 class="h6 mb-1">{{ announcement.title }}</h3>
+                        <p class="muted mb-0">{{ announcement.body }}</p>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No announcements yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ leave_holidays|json_script:"leave-holidays-data" }}
+{{ leave_validation_messages|json_script:"leave-validation-messages" }}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const leaveForm = document.getElementById('leave-request-form');
+        if (!leaveForm) return;
+
+        const startInput = leaveForm.querySelector('[name="leave-start_date"]');
+        const endInput = leaveForm.querySelector('[name="leave-end_date"]');
+        const reasonInput = leaveForm.querySelector('[name="leave-reason"]');
+        const submitButton = document.getElementById('leave-submit-button');
+        const validationPanel = document.getElementById('leave-validation-panel');
+        const invalidDateList = document.getElementById('leave-invalid-dates');
+        const holidays = JSON.parse(document.getElementById('leave-holidays-data').textContent);
+        const validationMessages = JSON.parse(document.getElementById('leave-validation-messages').textContent);
+        const holidayByDate = new Map(holidays.map((holiday) => [holiday.date, holiday]));
+
+        const parseDate = (value) => {
+            if (!value) return null;
+            const [year, month, day] = value.split('-').map(Number);
+            return new Date(year, month - 1, day);
+        };
+
+        const formatDateKey = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        const formatReadableDate = (date) => {
+            return date.toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+            });
+        };
+
+        const datesInRange = (startDate, endDate) => {
+            const dates = [];
+            const current = new Date(startDate);
+            while (current <= endDate) {
+                dates.push(new Date(current));
+                current.setDate(current.getDate() + 1);
+            }
+            return dates;
+        };
+
+        const setInvalidState = (fields, isInvalid) => {
+            fields.forEach((field) => {
+                field.classList.toggle('is-invalid', isInvalid);
+                field.classList.toggle('date-field-invalid', isInvalid);
+            });
+        };
+
+        const renderValidation = (errors, invalidDates) => {
+            validationPanel.classList.toggle('d-none', errors.length === 0);
+            validationPanel.innerHTML = errors.map((error) => `<div>${error}</div>`).join('');
+
+            invalidDateList.classList.toggle('d-none', invalidDates.length === 0);
+            invalidDateList.innerHTML = invalidDates.map((item) => (
+                `<span class="invalid-date-chip ${item.type}">
+                    <strong>${item.date}</strong>
+                    <span>${item.name}</span>
+                </span>`
+            )).join('');
+        };
+
+        const validateLeaveForm = () => {
+            const errors = [];
+            const invalidDates = [];
+            const startDate = parseDate(startInput.value);
+            const endDate = parseDate(endInput.value);
+            const reason = reasonInput.value.trim();
+
+            setInvalidState([startInput, endInput, reasonInput], false);
+
+            if (!startDate || !endDate || !reason) {
+                errors.push(validationMessages.empty);
+                setInvalidState([startInput, endInput, reasonInput], true);
+            }
+
+            if (startDate && endDate && startDate > endDate) {
+                errors.push('From Date cannot be later than To Date.');
+                setInvalidState([startInput, endInput], true);
+            }
+
+            if (startDate && endDate && startDate <= endDate) {
+                datesInRange(startDate, endDate).forEach((date) => {
+                    const dateKey = formatDateKey(date);
+                    const holiday = holidayByDate.get(dateKey);
+
+                    if (date.getDay() === 0) {
+                        errors.push(validationMessages.sunday);
+                        invalidDates.push({
+                            date: formatReadableDate(date),
+                            name: 'Sunday',
+                            type: 'sunday',
+                        });
+                    }
+
+                    if (holiday) {
+                        const message = holiday.type === 'national'
+                            ? validationMessages.national
+                            : validationMessages.festival;
+                        errors.push(message);
+                        invalidDates.push({
+                            date: formatReadableDate(date),
+                            name: holiday.name,
+                            type: holiday.type,
+                        });
+                    }
+                });
+            }
+
+            const uniqueErrors = [...new Set(errors)];
+            renderValidation(uniqueErrors, invalidDates);
+            submitButton.disabled = uniqueErrors.length > 0;
+            return uniqueErrors.length === 0;
+        };
+
+        [startInput, endInput, reasonInput].forEach((input) => {
+            input.addEventListener('input', validateLeaveForm);
+            input.addEventListener('change', validateLeaveForm);
+        });
+
+        leaveForm.addEventListener('submit', (event) => {
+            if (!validateLeaveForm()) {
+                event.preventDefault();
+            }
+        });
+
+        validateLeaveForm();
+    });
+</script>
+{% endblock %}

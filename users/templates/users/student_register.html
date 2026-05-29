@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Create Student Account{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+    <div class="auth-grid">
+        <section class="glass-card hero-card">
+            <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+                <div class="portal-logo" style="width:84px;height:106px;">
+                    <img src="{% static 'img/mgit-logo.jpg' %}" alt="MGIT Logo">
+                </div>
+                <span class="eyebrow"><i class="bi bi-person-plus-fill"></i> Student Registration</span>
+            </div>
+            <h1>Create Student Account</h1>
+            <p class="muted fs-5">Student self-registration is enabled here. Faculty and admin accounts continue to be created by the administrator.</p>
+            <div class="surface-card mt-4">
+                <h3 class="h5 mb-3">Before You Register</h3>
+                <ul class="mb-0 muted">
+                    <li>Use a valid email address.</li>
+                    <li>Choose a strong password such as <strong>CampusPortal@123</strong>.</li>
+                    <li>After registration you will be signed in directly.</li>
+                </ul>
+            </div>
+            <div class="mt-4 d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-soft btn-sm" data-theme-toggle></button>
+                <a class="btn btn-outline-soft btn-sm" href="{% url 'portal_home' %}"><i class="bi bi-arrow-left me-2"></i>Back to Login</a>
+            </div>
+        </section>
+
+        <section class="glass-card auth-card">
+            <div class="section-title">
+                <div>
+                    <h2 class="mb-2">Registration Form</h2>
+                    <p class="muted mb-0">Fill in your details to create a student account.</p>
+                </div>
+            </div>
+            <form method="post" class="portal-form-grid">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                <div class="alert alert-warning rounded-4 mb-0">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+                        {{ form.first_name }}
+                        {{ form.first_name.errors }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+                        {{ form.last_name }}
+                        {{ form.last_name.errors }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+                        {{ form.username }}
+                        {{ form.username.errors }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.password1.id_for_label }}">Password</label>
+                        {{ form.password1 }}
+                        {{ form.password1.errors }}
+                        {% if form.password1.help_text %}
+                        <div class="portal-footer-note mt-2">{{ form.password1.help_text|safe }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.password2.id_for_label }}">Confirm Password</label>
+                        {{ form.password2 }}
+                        {{ form.password2.errors }}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary-soft mt-3"><i class="bi bi-check2-circle me-2"></i>Create Account</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

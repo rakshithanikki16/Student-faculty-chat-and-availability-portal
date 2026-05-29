@@ -1,0 +1,77 @@
+{% for msg in chat_messages %}
+<div class="message-row {% if msg.sender == user %}mine{% endif %}">
+    <div class="message-bubble">
+        <div class="d-flex justify-content-between gap-3 align-items-start">
+            <strong class="small text-primary">{{ msg.sender.get_full_name|default:msg.sender.username }}</strong>
+        </div>
+        {% if msg.reply_to %}
+        <div class="message-quote">
+            <small class="fw-bold d-block mb-1">Replying to {{ msg.reply_to.sender.username }}</small>
+            {{ msg.reply_to.content|default:"Shared file or media" }}
+        </div>
+        {% endif %}
+        {% if msg.forwarded_from %}
+        <div class="message-quote">
+            <small class="fw-bold d-block mb-1">Forwarded from {{ msg.forwarded_from.sender.username }}</small>
+            {{ msg.forwarded_from.content|default:"Forwarded file or media" }}
+        </div>
+        {% endif %}
+        {% if msg.content %}
+        <div>{{ msg.content }}</div>
+        {% endif %}
+        {% for attachment in msg.attachments.all %}
+        <div class="attachment-box">
+            <strong>{{ attachment.category|title }}</strong>
+            {% if attachment.category == 'image' %}
+            <a href="{{ attachment.file.url }}" target="_blank">
+                <img src="{{ attachment.file.url }}" alt="{{ attachment.file_name }}" class="img-fluid rounded-4 mt-2">
+            </a>
+            {% elif attachment.category == 'video' %}
+            <video controls class="w-100 rounded-4 mt-2">
+                <source src="{{ attachment.file.url }}" type="{{ attachment.file_type }}">
+            </video>
+            {% elif attachment.category == 'audio' %}
+            <audio controls class="w-100 mt-2">
+                <source src="{{ attachment.file.url }}" type="{{ attachment.file_type }}">
+            </audio>
+            {% else %}
+            <p class="muted small mt-2 mb-2">Document ready for download.</p>
+            {% endif %}
+            <div class="small mt-2">
+                <a href="{{ attachment.file.url }}" target="_blank">{{ attachment.file_name }}</a>
+            </div>
+        </div>
+        {% endfor %}
+        {% if msg.reactions.all %}
+        <div class="d-flex gap-2 flex-wrap mt-2">
+            {% for reaction in msg.reactions.all %}
+            <span class="badge-soft">{{ reaction.emoji }} {{ reaction.user.username }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="action-row">
+            <a class="btn btn-soft btn-sm" href="?reply_to={{ msg.id }}">Reply</a>
+            <a class="btn btn-soft btn-sm" href="?forward={{ msg.id }}">Forward</a>
+            {% for emoji in reaction_options %}
+            <form method="post" action="{% url 'react_to_message' msg.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="emoji" value="{{ emoji }}">
+                <button type="submit" class="btn btn-outline-soft btn-sm">{{ emoji }}</button>
+            </form>
+            {% endfor %}
+        </div>
+        <div class="message-time">
+            <span>{{ msg.timestamp|date:"d M Y, H:i" }}</span>
+            <span>{{ msg.get_delivery_status_display }}</span>
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="empty-state">
+    {% if chat_search %}
+    No messages matched your search. Try another keyword or clear the filters.
+    {% else %}
+    No messages yet. Send a message to start the conversation.
+    {% endif %}
+</div>
+{% endfor %}

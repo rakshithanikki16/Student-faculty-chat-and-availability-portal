@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block body %}
+<div class="portal-shell">
+    <nav class="portal-navbar sticky-topbar">
+        <div class="toolbar mb-0">
+            <div class="portal-brand">
+                <div class="portal-logo">
+                    <img src="{% static 'img/mgit-logo.jpg' %}" alt="MGIT Logo">
+                </div>
+                <div>
+                    <span class="eyebrow"><i class="bi bi-speedometer2"></i> Admin Space</span>
+                    <h1 class="h3 mt-2 mb-1">Admin Dashboard</h1>
+                    <p class="muted mb-0">Monitor users, appointments, issues, announcements, and system activity.</p>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-soft btn-sm" data-theme-toggle></button>
+                <a class="btn btn-outline-soft btn-sm" href="{% url 'portal_home' %}"><i class="bi bi-house-door me-2"></i>Portal Home</a>
+                <a class="btn btn-primary-soft btn-sm" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="surface-card mb-4">
+        {% for message in messages %}
+        <div class="alert alert-success rounded-4 mb-2 {% if forloop.last %}mb-0{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="four-column-grid mb-4">
+        <div class="stat-card"><div class="stat-value">{{ student_count }}</div><div class="stat-label">Students</div></div>
+        <div class="stat-card"><div class="stat-value">{{ faculty_count }}</div><div class="stat-label">Faculty</div></div>
+        <div class="stat-card"><div class="stat-value">{{ admin_count }}</div><div class="stat-label">Admins</div></div>
+        <div class="stat-card"><div class="stat-value">{{ appointment_count }}</div><div class="stat-label">Appointments</div></div>
+    </div>
+
+    <div class="three-column-grid mb-4">
+        <div class="stat-card"><div class="stat-value">{{ message_count }}</div><div class="stat-label">Messages</div></div>
+        <div class="stat-card"><div class="stat-value">{{ announcement_count }}</div><div class="stat-label">Announcements</div></div>
+        <div class="stat-card"><div class="stat-value">{{ leave_pending_count }}</div><div class="stat-label">Pending Leave</div></div>
+    </div>
+
+    <section class="surface-card mb-4">
+        <div class="section-title">
+            <div>
+                <h2 class="h4">Admin Tools</h2>
+                <p class="muted mb-0">Quick access to core management areas.</p>
+            </div>
+        </div>
+        <div class="three-column-grid">
+            <a class="list-item text-decoration-none hover-lift" href="/admin/users/user/">
+                <h3 class="h6 mb-2"><i class="bi bi-people-fill me-2 text-primary"></i>Manage Users</h3>
+                <p class="muted mb-0">Open the full Django admin user panel.</p>
+            </a>
+            <a class="list-item text-decoration-none hover-lift" href="/admin/appointments/appointment/">
+                <h3 class="h6 mb-2"><i class="bi bi-calendar2-check-fill me-2 text-primary"></i>Appointments</h3>
+                <p class="muted mb-0">Review and update appointment records.</p>
+            </a>
+            <a class="list-item text-decoration-none hover-lift" href="/admin/users/message/">
+                <h3 class="h6 mb-2"><i class="bi bi-chat-left-text-fill me-2 text-primary"></i>Monitor Chats</h3>
+                <p class="muted mb-0">Inspect stored chat records in admin.</p>
+            </a>
+            <a class="list-item text-decoration-none hover-lift" href="/admin/campus/leaverequest/">
+                <h3 class="h6 mb-2"><i class="bi bi-airplane-fill me-2 text-primary"></i>Leave Records</h3>
+                <p class="muted mb-0">Review leave requests and approval history.</p>
+            </a>
+            <a class="list-item text-decoration-none hover-lift" href="/admin/campus/timetableentry/">
+                <h3 class="h6 mb-2"><i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i>Timetable</h3>
+                <p class="muted mb-0">Manage faculty timetable slots.</p>
+            </a>
+            <a class="list-item text-decoration-none hover-lift" href="{% url 'faculty_list' %}">
+                <h3 class="h6 mb-2"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Faculty Directory</h3>
+                <p class="muted mb-0">Preview the public-facing faculty status view.</p>
+            </a>
+        </div>
+    </section>
+
+    <div class="two-column-grid mb-4">
+        <section class="surface-card">
+            <div class="section-title">
+                <div>
+                    <h2 class="h4">Create Faculty Account</h2>
+                    <p class="muted mb-0">Add new faculty members directly from the dashboard.</p>
+                </div>
+            </div>
+            <form method="post" action="{% url 'create_faculty_account' %}" class="portal-form-grid">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">{{ faculty_form.first_name.label_tag }}{{ faculty_form.first_name }}{{ faculty_form.first_name.errors }}</div>
+                    <div class="col-md-6">{{ faculty_form.last_name.label_tag }}{{ faculty_form.last_name }}{{ faculty_form.last_name.errors }}</div>
+                    <div class="col-12">{{ faculty_form.username.label_tag }}{{ faculty_form.username }}{{ faculty_form.username.errors }}</div>
+                    <div class="col-12">{{ faculty_form.email.label_tag }}{{ faculty_form.email }}{{ faculty_form.email.errors }}</div>
+                    <div class="col-md-6">{{ faculty_form.department.label_tag }}{{ faculty_form.department }}</div>
+                    <div class="col-md-6">{{ faculty_form.phone_number.label_tag }}{{ faculty_form.phone_number }}</div>
+                    <div class="col-12">{{ faculty_form.status.label_tag }}{{ faculty_form.status }}</div>
+                    <div class="col-md-6">{{ faculty_form.password1.label_tag }}{{ faculty_form.password1 }}{{ faculty_form.password1.errors }}</div>
+                    <div class="col-md-6">{{ faculty_form.password2.label_tag }}{{ faculty_form.password2 }}{{ faculty_form.password2.errors }}</div>
+                </div>
+                <button type="submit" class="btn btn-primary-soft mt-3"><i class="bi bi-person-plus-fill me-2"></i>Create Faculty</button>
+            </form>
+        </section>
+
+        <section class="surface-card">
+            <div class="section-title">
+                <div>
+                    <h2 class="h4">Create Announcement</h2>
+                    <p class="muted mb-0">Publish notices for students, faculty, or all users.</p>
+                </div>
+            </div>
+            <form method="post" action="{% url 'create_announcement' %}" class="portal-form-grid">
+                {% csrf_token %}
+                {{ announcement_form.title.label_tag }}
+                {{ announcement_form.title }}
+                {{ announcement_form.audience.label_tag }}
+                {{ announcement_form.audience }}
+                {{ announcement_form.body.label_tag }}
+                {{ announcement_form.body }}
+                <div class="form-check">
+                    {{ announcement_form.is_active }}
+                    <label class="form-check-label" for="{{ announcement_form.is_active.id_for_label }}">Active announcement</label>
+                </div>
+                <button type="submit" class="btn btn-accent-soft"><i class="bi bi-megaphone-fill me-2"></i>Publish Announcement</button>
+            </form>
+        </section>
+    </div>
+
+    <div class="two-column-grid">
+        <section class="surface-card">
+            <div class="section-title">
+                <div>
+                    <h2 class="h4">User Management</h2>
+                    <p class="muted mb-0">Search, block, unblock, or delete accounts.</p>
+                </div>
+            </div>
+            <form method="get" class="filter-panel mb-3">
+                <input type="text" name="user_search" value="{{ user_search }}" class="form-control" placeholder="Search user by name, username, or role">
+                <button type="submit" class="btn btn-soft"><i class="bi bi-search me-2"></i>Search Users</button>
+            </form>
+            <div class="list-card">
+                {% for user in latest_users %}
+                <article class="list-item">
+                    <div class="d-flex justify-content-between gap-3 flex-wrap">
+                        <div>
+                            <h3 class="h6 mb-1">{{ user.username }}</h3>
+                            <div class="list-meta">{{ user.get_role_display }} • Joined {{ user.date_joined }}</div>
+                        </div>
+                        {% if user.is_active %}
+                        <span class="status-chip">{{ user.status|default:"Active" }}</span>
+                        {% else %}
+                        <span class="status-chip danger">Blocked</span>
+                        {% endif %}
+                    </div>
+                    {% if user != request.user %}
+                    <div class="action-row">
+                        {% if user.is_active %}
+                        <form method="post" action="{% url 'update_user_status' user.id 'block' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-soft btn-sm">Block</button>
+                        </form>
+                        {% else %}
+                        <form method="post" action="{% url 'update_user_status' user.id 'unblock' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-soft btn-sm">Unblock</button>
+                        </form>
+                        {% endif %}
+                        <form method="post" action="{% url 'update_user_status' user.id 'delete' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-soft btn-sm">Delete</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </article>
+                {% empty %}
+                <div class="empty-state">No users available.</div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="d-grid gap-4">
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Pending Leave Requests</h2>
+                        <p class="muted mb-0">Review and decide faculty leave requests.</p>
+                    </div>
+                </div>
+                <div class="list-card">
+                    {% for leave in pending_leaves %}
+                    <article class="list-item">
+                        <h3 class="h6 mb-1">{{ leave.faculty.get_full_name|default:leave.faculty.username }}</h3>
+                        <div class="list-meta">{{ leave.start_date }} to {{ leave.end_date }}</div>
+                        <p class="muted mt-2 mb-0">{{ leave.reason }}</p>
+                        <div class="action-row">
+                            <form method="post" action="{% url 'update_leave_request_status' leave.id 'approved' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-accent-soft btn-sm">Approve</button>
+                            </form>
+                            <form method="post" action="{% url 'update_leave_request_status' leave.id 'rejected' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-soft btn-sm">Reject</button>
+                            </form>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No pending leave requests.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Recent Issues</h2>
+                        <p class="muted mb-0">Track reported problems and feedback.</p>
+                    </div>
+                </div>
+                <div class="list-card">
+                    {% for issue in latest_issues %}
+                    <article class="list-item">
+                        <h3 class="h6 mb-1">{{ issue.title }}</h3>
+                        <div class="list-meta">{{ issue.reporter.username }} • {{ issue.get_category_display }}</div>
+                        <div class="action-row">
+                            <span class="status-chip {% if issue.status == 'resolved' %}{% elif issue.status == 'in_review' %}warning{% else %}info{% endif %}">
+                                {{ issue.get_status_display }}
+                            </span>
+                            <form method="post" action="{% url 'update_issue_report_status' issue.id 'open' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-soft btn-sm">Open</button>
+                            </form>
+                            <form method="post" action="{% url 'update_issue_report_status' issue.id 'in_review' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-soft btn-sm">In Review</button>
+                            </form>
+                            <form method="post" action="{% url 'update_issue_report_status' issue.id 'resolved' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-accent-soft btn-sm">Resolve</button>
+                            </form>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No issue reports yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">Notifications</h2>
+                        <p class="muted mb-0"><span class="badge-soft">{{ unread_notifications_count }} unread notifications</span></p>
+                    </div>
+                </div>
+                <div class="list-card">
+                    {% for notification in notifications %}
+                    <article class="list-item {% if not notification.is_read %}unread{% endif %}">
+                        <h3 class="h6 mb-1">{{ notification.title }}</h3>
+                        <p class="muted mb-0">{{ notification.body }}</p>
+                        <div class="action-row">
+                            {% if notification.action_url %}
+                            <a class="btn btn-outline-soft btn-sm" href="{{ notification.action_url }}">Open</a>
+                            {% endif %}
+                            {% if not notification.is_read %}
+                            <a class="btn btn-soft btn-sm" href="{% url 'mark_notification_read' notification.id %}?next={{ request.path }}">Mark Read</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No notifications yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h2 class="h4">System Activity</h2>
+                        <p class="muted mb-0">Monitor login, logout, chat, and issue activity.</p>
+                    </div>
+                </div>
+                <div class="three-column-grid mb-3">
+                    <div class="stat-card"><div class="stat-value">{{ login_log_count }}</div><div class="stat-label">Logins</div></div>
+                    <div class="stat-card"><div class="stat-value">{{ logout_log_count }}</div><div class="stat-label">Logouts</div></div>
+                    <div class="stat-card"><div class="stat-value">{{ chat_log_count }}</div><div class="stat-label">Chat Events</div></div>
+                </div>
+                <form method="get" class="filter-panel mb-3">
+                    <input type="text" name="log_user" value="{{ log_user }}" class="form-control" placeholder="Filter by user">
+                    <input type="text" name="log_action" value="{{ log_action }}" class="form-control" placeholder="Filter by action">
+                    <input type="date" name="log_date" value="{{ log_date }}" class="form-control">
+                    <button type="submit" class="btn btn-soft"><i class="bi bi-funnel me-2"></i>Filter Logs</button>
+                </form>
+                <div class="list-card">
+                    {% for log in recent_logs %}
+                    <article class="list-item">
+                        <h3 class="h6 mb-1">{{ log.action }}</h3>
+                        <div class="list-meta">{{ log.user|default:"System" }} • {{ log.created_at }}</div>
+                        {% if log.metadata %}
+                        <p class="muted mt-2 mb-0">{{ log.metadata }}</p>
+                        {% endif %}
+                    </article>
+                    {% empty %}
+                    <div class="empty-state">No activity logs yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

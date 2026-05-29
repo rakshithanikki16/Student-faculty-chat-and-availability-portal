@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.sqlite3-journal
+db.sqlite3
+media/
+sent_emails/
+.env
+.DS_Store

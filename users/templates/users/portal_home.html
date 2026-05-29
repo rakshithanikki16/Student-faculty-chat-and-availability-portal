@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Student Faculty Chat and Availability Portal{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block body %}
+<div class="auth-shell auth-single-shell">
+    <section class="glass-card auth-card auth-login-card">
+        <div class="auth-title-row">
+            <div class="portal-logo auth-logo">
+                <img src="{% static 'img/mgit-logo.jpg' %}" alt="MGIT Logo">
+            </div>
+            <div>
+                <span class="eyebrow"><i class="bi bi-mortarboard-fill"></i> MGIT</span>
+                <h1>Student Faculty Chat and Availability Portal</h1>
+            </div>
+        </div>
+
+        <div class="section-title auth-login-heading">
+            <div>
+                <h2 class="mb-1">Portal Login</h2>
+                <p class="muted mb-0">Sign in with your student, faculty, or admin account.</p>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" data-theme-toggle></button>
+        </div>
+
+        {% if portal_messages %}
+        <div class="d-grid gap-2 mb-3">
+            {% for message in portal_messages %}
+            <div class="alert alert-warning rounded-4 mb-0">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" class="portal-form-grid">
+            {% csrf_token %}
+            <div>
+                <label for="{{ login_form.role.id_for_label }}" class="form-label">Login As</label>
+                {{ login_form.role }}
+                {{ login_form.role.errors }}
+            </div>
+            <div>
+                <label for="{{ login_form.username.id_for_label }}" class="form-label">Username</label>
+                {{ login_form.username }}
+                {{ login_form.username.errors }}
+            </div>
+            <div>
+                <label for="{{ login_form.password.id_for_label }}" class="form-label">Password</label>
+                {{ login_form.password }}
+                {{ login_form.password.errors }}
+            </div>
+            <button type="submit" class="btn btn-primary-soft py-3"><i class="bi bi-box-arrow-in-right me-2"></i>Login</button>
+        </form>
+
+        <div class="d-flex justify-content-between gap-3 flex-wrap mt-4 pt-3 border-top border-opacity-10">
+            <a href="{% url 'student_register' %}" class="fw-semibold text-decoration-none">Create Student Account</a>
+            <a href="{% url 'password_reset' %}" class="fw-semibold text-decoration-none">Forgot Password</a>
+        </div>
+    </section>
+</div>
+{% endblock %}
